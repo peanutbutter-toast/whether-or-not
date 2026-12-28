@@ -41,6 +41,7 @@ const submit = document.getElementById("submit"); // button
 // popup
 const output = document.getElementById("output"); // output dialog
 const city1 = document.getElementById("city1"); 
+const countryEl = document.getElementById("country");
 const degreesEl = document.getElementById("degrees"); 
 const descriptOutput = document.getElementById("description");
 const answer = document.getElementById("answer");
@@ -49,30 +50,26 @@ const closePopup = document.getElementById("close"); // close dialog button
 // questions 
 const umbrella = document.getElementById("umbrella");
 const sunglasses = document.getElementById("sunglasses");
+
+// declare at top so it can be killed when dialog is closed.
+const contentTl = gsap.timeline();
+
 // check which button is clicked
-let isUmbrella = false;
-let isSunglasses = false;
-umbrella.addEventListener("click", () => 
-  {if(umbrella.checked){
-  isUmbrella = true;
-}})
+  let isUmbrella = false;
+  let isSunglasses = false;
+  umbrella.addEventListener("click", () => 
+    {if(umbrella.checked){
+    isUmbrella = true;
+  }else{
+    isUmbrella = false;
+  }})
 
-sunglasses.addEventListener("click", () => 
-  {if(sunglasses.checked){
-  isSunglasses = true;
-}})
-
-if(sunglasses.checked){
-  isSunglasses = true;
-}
-submit.addEventListener("click",  (e) => {
-    const cityInput = input.value.trim();
-    updateOutput(cityInput);
-
-});
-
-closePopup.addEventListener("click", (e) => output.close());
-
+  sunglasses.addEventListener("click", () => 
+    {if(sunglasses.checked){
+    isSunglasses = true;
+  } else{
+    isSunglasses = false;
+  }});
 async function getCoordinates(cityInput){
     // get the coordinates of the city first based on inserting the input in the link
     const geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${cityInput}&count=10&language=en&format=json`;
@@ -134,11 +131,9 @@ async function updateOutput(cityInput){
     answer.innerHTML = "";
     const data = await getCoordinates(cityInput)
     // destructure object returned by getCoordinates
-    const {name, temp, weatherCode, cloudCover, uvIndex, rain} = data;
+    const {name, country, temp, weatherCode, cloudCover, uvIndex, rain} = data;
     // get description from descriptionCode object matching the weatherCode
     const description = descriptionCodes[weatherCode];
-    // get the clicked question (s)
-
 
 
   if (isUmbrella) {
@@ -152,18 +147,179 @@ async function updateOutput(cityInput){
   }
   if (isSunglasses) {
     if (cloudCover < 70 || uvIndex >= 3) {
-      answer.innerHTML += `Yes (unless it's nighttime)! Be sure to wear sunscreen as well. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}.<br>`;
+      answer.innerHTML += `Yes, bring sunglasses! (unless it's nighttime)! Be sure to wear sunscreen as well. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}.<br>`;
     } else {
       answer.innerHTML += `Sunglasses are probably not needed. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}.<br>`;
     }
   }
-    city1.textContent = name; // safer to use textContent rather than innerHTML
-    degreesEl.innerHTML = `${Math.round(temp)}<span style="font-size: 90px; vertical-align: super">°C</span>`; // so it doesn't return a float
     descriptOutput.textContent = description;
 
     output.showModal();
 
+    dialogTl.restart(); // Use restart() so it works every time you search a new city
+
+    const targetTemp = Math.round(temp);
+
+
+      contentTl.from(city1, {
+      opacity: 0,
+       duration: 1,
+      }, "-=0.1");
+
+    contentTl.to(city1, {
+      duration: 0.7,
+      scrambleText: {
+        text: name,
+        chars: "lowercase",
+        speed: 0.3
+      }
+    });
+
+    contentTl.from(countryEl, {
+      opacity: 0,
+       duration: 1,
+      }, "-=0.1");
+
+    contentTl.to(countryEl, {
+      duration: 0.5,
+      scrambleText: {
+        text: country,
+        chars: "lowercase",
+        speed: 0.3
+      }
+    });
+    contentTl.from(degreesEl, {
+      opacity: 0,
+      duration: 0.8, 
+     }, "-=0.1");
+
+
+    const counter = { val: 0 };
+    contentTl.to(counter, {
+      val: targetTemp,
+      duration: 0.45,
+      ease: "power1.out",
+      snap: { val: 1 }, // Snaps to whole numbers
+      onUpdate: () => {
+      degreesEl.innerHTML = `${counter.val}<span style="font-size: 90px; vertical-align: super">°C</span>`;
+      }
+     });
+
+    contentTl.from(descriptOutput, {
+      opacity: 0,
+      duration: 0.8, 
+    }, "-=0.1");
+
+    if (isUmbrella || isSunglasses){
+      contentTl.from("#answer", {
+      opacity: 0,
+      duration: 0.8,
+      }, "-=0.1");
+
+    }
+
 }
+
+/* GSAP animations */
+gsap.registerPlugin(SplitText, ScrambleTextPlugin);
+const dialogTl = gsap.timeline({
+  paused: true,
+});
+
+dialogTl.fromTo("dialog", {
+  y: -60,
+  rotationX: -75,
+  opacity: 0,
+
+},
+{ y: 0,
+  opacity: 1, 
+  rotationX: 0,
+  duration: 1.6,
+  ease: "power3.out"
+})
+
+
+
+submit.addEventListener("click",  (e) => {
+    e.preventDefault();
+    const cityInput = input.value.trim();
+    if(!cityInput){
+      input.focus();
+      return;
+    }
+    updateOutput(cityInput);
+
+});
+
+closePopup.addEventListener("click", () => {
+  contentTl.kill();
+  dialogTl.reverse();
+  degreesEl.innerHTML = `0<span style="font-size: 90px; vertical-align: super">°C</span>`;
+  city1.innerHTML = "city";
+  country.textContent = "country";
+  output.close();
+})
+
+document.fonts.ready.then(() => {
+  const introTl = gsap.timeline();
+
+let whether = SplitText.create("#whether", {type: "chars"});
+let orNot = SplitText.create("#orNot", {type: "chars"});
+
+introTl.from(whether.chars, {
+  duration: 1,
+  y: -100, 
+  autoAlpha: 0,
+  stagger: 0.05
+});
+
+introTl.from(orNot.chars, {
+  duration: 1,
+  y: 100,
+  autoAlpha: 0,
+  stagger: 0.05
+})
+
+
+introTl.fromTo("#orNot", 
+{
+  rotation: -10,
+  duration: 0.3,
+  ease: "back.out(1.7)"
+},
+
+{rotation: 10,
+  duration: 0.3,
+  ease: "power2.out",
+}, "-=0.1");
+
+introTl.to("#orNot", {
+  rotation: 0,
+  duration: 0.6,
+  ease: "back.out(1.7)"
+}, "-=0.1");
+
+
+
+
+introTl.from("#inputArea", {
+  opacity: 0,
+  duration: 1,
+}, "-=0.1");
+
+
+introTl.from("#questions", {
+  opacity: 0,
+  duration: 1,
+}, "-=0.1");
+
+})
+
+
+
+
+
 
 
 

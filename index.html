@@ -14,11 +14,11 @@
     </head>
     <body>
         <h1 id="whether">whether</h1>
-        <h2>or not?</h2>
+        <h2 id="orNot">or not?</h2>
         <div id="inputArea">
         <!--input -->
         <label id="cityLabel" for="city">city:</label>
-        <input type="text" id="city" placeholder="six seven city"> 
+        <input type="text" id="city" placeholder="city name"> 
 
         <!--sun shaped button-->
         <button type="button" id="submit">
@@ -46,15 +46,20 @@
         </div>
         <!-- output popup-->
         <dialog id="output" >
-            <h2 id="city1"></h2>
-                <img>
-                <h1 id="degrees"></h1>
-                <p id="description"></p>
+            <h2 id="city1">city</h2>
+            <h3 id="country">country</h3>
+            <h1 id="degrees">0<span style="font-size: 90px; vertical-align: super" >°C</span></h1>
+            <p id="description"></p>
             <p id="answer"></p>
             <button type="button" id="close">close</button>
 
         </dialog>
-        <script src="app.js"></script>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrambleTextPlugin.min.js"></script>
+<script src="app.js"></script>
+
 
     </body>
 </html>
