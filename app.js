@@ -42,7 +42,8 @@ const submit = document.getElementById("submit"); // button
 const output = document.getElementById("output"); // output dialog
 const city1 = document.getElementById("city1"); 
 const countryEl = document.getElementById("country");
-const degreesEl = document.getElementById("degrees"); 
+const degreesEl = document.getElementById("degrees");
+const temperatureEl = document.getElementById("temperature");
 const descriptOutput = document.getElementById("description");
 const answer = document.getElementById("answer");
 const closePopup = document.getElementById("close"); // close dialog button
@@ -51,8 +52,9 @@ const closePopup = document.getElementById("close"); // close dialog button
 const umbrella = document.getElementById("umbrella");
 const sunglasses = document.getElementById("sunglasses");
 
-// declare at top so it can be killed when dialog is closed.
+// Keep the active timeline available for cleanup when the dialog is closed.
 let contentTl = gsap.timeline();
+let latestRequest = 0;
 
 // check which button is clicked
 let isUmbrella = false;
@@ -74,17 +76,11 @@ sunglasses.addEventListener("click", () =>
 async function getCoordinates(cityInput){
     // get the coordinates of the city first based on inserting the input in the link
     const geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${cityInput}&count=10&language=en&format=json`;
-    let geoData;
-    try{
-        const geoRes = await fetch(geoURL);
-        if(!geoRes.ok){
-            throw new Error(`Failed geocoding: ${geoRes.status}`);
-        }
-        geoData = await geoRes.json();
-    } catch(error){
-        console.error(error);
-        return null;
+    const geoRes = await fetch(geoURL);
+    if(!geoRes.ok){
+        throw new Error(`Failed geocoding: ${geoRes.status}`);
     }
+    const geoData = await geoRes.json();
     if (!geoData.results || geoData.results.length === 0) return null; // if the city is not found 
     // get the first item in the list of objects that matches the input
     const location = geoData.results[0];
@@ -105,17 +101,11 @@ async function getCoordinates(cityInput){
 async function getWeather(latitude, longitude){
     // hourly weather
     const URL = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=weather_code&hourly=temperature_2m,cloud_cover,weather_code,uv_index,precipitation_probability`;
-    let weatherData;
-    try{
-        const weatherResponse = await fetch(URL);
-        if(!weatherResponse.ok){
-            throw new Error(`Failed to get data: ${weatherResponse.status}`);
-        }
-        weatherData = await weatherResponse.json();
-    } catch(error){
-        console.error(error);
-        return null;
+    const weatherResponse = await fetch(URL);
+    if(!weatherResponse.ok){
+        throw new Error(`Failed to get data: ${weatherResponse.status}`);
     }
+    const weatherData = await weatherResponse.json();
     // get the data from the object - degrees, description
     const {temperature_2m:degrees, weather_code, cloud_cover, uv_index, precipitation_probability:rain} = weatherData.hourly;
     // return first index because each field is an array
@@ -130,16 +120,30 @@ async function getWeather(latitude, longitude){
 
 // updating the ui 
 async function updateOutput(cityInput){ 
+  const requestId = ++latestRequest;
+  contentTl.revert();
+  contentTl = gsap.timeline();
   // for error message if city not found
   const noCityEl = document.getElementById("noCity");
   if (noCityEl) noCityEl.textContent = ""; // clear the no city element if it already has text within it
 
-  const data = await getCoordinates(cityInput)
+  let data;
+  try {
+    data = await getCoordinates(cityInput);
+  } catch(error) {
+    if (requestId !== latestRequest) return;
+    console.error(error);
+    if (noCityEl) noCityEl.textContent = "Could not load location or weather data. Please try again.";
+    return;
+  }
+  if (requestId !== latestRequest) return;
+
   if (!data){
     if (noCityEl) noCityEl.textContent = "city not found.";
     return;
 
   }
+  answer.innerHTML = "";
     // destructure object returned by getCoordinates
     const {name, country, temp, weatherCode, cloudCover, uvIndex, rain} = data;
     // get description from descriptionCode object matching the weatherCode
@@ -157,14 +161,14 @@ async function updateOutput(cityInput){
   }
   if (isSunglasses) {
     if (cloudCover < 70 || uvIndex >= 3) {
-      answer.innerHTML += `Yes, bring sunglasses! (unless it's nighttime)! Be sure to wear sunscreen as well. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}.<br>`;
+      answer.innerHTML += `Yes, bring sunglasses! (unless it's nighttime), and be sure to wear sunscreen as well. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}. <b>It is recommended to wear sunglasses if the cloud cover is less than 70% or if the UV index is 3 or higher.</b><br>`;
     } else {
-      answer.innerHTML += `Sunglasses are probably not needed. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}.<br>`;
+      answer.innerHTML += `Sunglasses are probably not needed. Cloud cover is ${cloudCover}% and the UV index is ${uvIndex}. <b>It is recommended to wear sunglasses if the cloud cover is less than 70% or if the UV index is 3 or higher.</b><br>`;
     }
   }
     descriptOutput.textContent = description;
 
-    output.showModal();
+    if (!output.open) output.showModal();
     dialogTl.restart();
 
     const targetTemp = Math.round(temp);
@@ -210,7 +214,7 @@ async function updateOutput(cityInput){
       ease: "power1.out",
       snap: { val: 1 }, // Snaps to whole numbers
       onUpdate: () => {
-      degreesEl.innerHTML = `${counter.val}<span class="unit">°C</span>`;
+      temperatureEl.textContent = counter.val;
       }
      });
 
@@ -261,16 +265,16 @@ submit.addEventListener("click",  (e) => {
 });
 
 closePopup.addEventListener("click", () => {
-  contentTl.kill();
+  latestRequest++;
+  contentTl.revert(); // kills the animation and restore properties to values before animation started
   contentTl = gsap.timeline();
   dialogTl.pause(0);
 
   output.close();
   // resetting the elements so the old city elements are not repeated for new 
-  degreesEl.innerHTML = `0<span class="unit">°C</span>`;
+  temperatureEl.textContent = "0";
   city1.textContent = "city";
   countryEl.textContent = "country";
-  countryEl.textContent = "";
   descriptOutput.textContent = "";
   answer.innerHTML = "";
 });
