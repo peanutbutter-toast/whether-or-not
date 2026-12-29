@@ -152,7 +152,7 @@ label{
 }
 dialog{
     width: min(500px, calc(100vw - 30px));
-    height: clamp(550px, 70vh, 750px);
+    height: clamp(530px, 70vh, 730px);
     overflow-y: auto;
     box-sizing: border-box;
     border-radius: 16px;
