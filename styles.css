@@ -38,9 +38,8 @@ input{
     font-size: 17px;
     width: 300px;
     height: 100%;
-    border: 0.5px solid grey;;
+    border: 0.5px solid grey;
     border-radius: 16px;
-    background-color: black;
     outline: none;
     margin-right: 20px;
     padding: 12px;
@@ -69,6 +68,7 @@ label{
     display: flex;
     flex-direction: row;
     height: 50px;
+    margin-bottom: 10px;
 }
 
 
@@ -83,6 +83,7 @@ label{
 #submit:hover{
     background-color: rgba(255, 255, 255, 0.317);
     scale: 1.1;
+    transition: transform 150ms ease, background-color 150 ms ease;
 }
 
 #questions{
@@ -181,8 +182,9 @@ dialog{
 
 #country{
     font-family: "Doto";
-    color: rgba(19, 59, 103, 0.847);
-    font-size: 50px;
+    color: rgba(24, 57, 93, 0.847);
+    font-style: italic;
+    font-size: 40px;
     margin-bottom: 0px;
     margin-top: 0px;
 }
@@ -193,7 +195,7 @@ dialog{
     padding: 20px;
     font-family: "Space Mono";
     font-weight: bold;
-    color: rgba(52, 98, 150, 0.847);
+    color: rgba(24, 57, 93, 0.847);
 }
 
 #close{
@@ -212,6 +214,13 @@ dialog{
 #close:hover{
     background-color: rgba(36, 69, 187, 0.127);
     scale: 1.1;
+}
+
+#noCity{
+    color: rgba(255, 255, 255, 0.255);
+    font-family: Arial;
+    font-size: 15px;
+    margin-top: 0px;
 }
 
 

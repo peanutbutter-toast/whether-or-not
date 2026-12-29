@@ -52,27 +52,28 @@ const umbrella = document.getElementById("umbrella");
 const sunglasses = document.getElementById("sunglasses");
 
 // declare at top so it can be killed when dialog is closed.
-const contentTl = gsap.timeline();
+let contentTl = gsap.timeline();
 
 // check which button is clicked
-  let isUmbrella = false;
-  let isSunglasses = false;
-  umbrella.addEventListener("click", () => 
-    {if(umbrella.checked){
-    isUmbrella = true;
-  }else{
-    isUmbrella = false;
-  }})
+let isUmbrella = false;
+let isSunglasses = false;
+umbrella.addEventListener("click", () => 
+  {if(umbrella.checked){
+  isUmbrella = true;
+}else{
+  isUmbrella = false;
+}})
 
-  sunglasses.addEventListener("click", () => 
-    {if(sunglasses.checked){
-    isSunglasses = true;
-  } else{
-    isSunglasses = false;
-  }});
+sunglasses.addEventListener("click", () => 
+{if(sunglasses.checked){
+  isSunglasses = true;
+} else{
+  isSunglasses = false;
+}});
+
 async function getCoordinates(cityInput){
     // get the coordinates of the city first based on inserting the input in the link
-    const geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${cityInput}&count=10&language=en&format=json`;
+    const geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityInput)}&count=10&language=en&format=json`;
     let geoData;
     try{
         const geoRes = await fetch(geoURL);
@@ -81,13 +82,14 @@ async function getCoordinates(cityInput){
         }
         geoData = await geoRes.json();
     } catch(error){
-        const errorMessage = `Error: ${error.message}`;
+        console.error(error);
         return null;
     }
-    
+    if (!geoData.results || geoData.results.length === 0) return null; // if the city is not found 
     // get the first item in the list of objects that matches the input
     const location = geoData.results[0];
     // get the coordinates, name, and country to use when calling the weather function
+  
 
     const {name, country, latitude, longitude} = location;
 
@@ -111,7 +113,7 @@ async function getWeather(latitude, longitude){
         }
         weatherData = await weatherResponse.json();
     } catch(error){
-        const errorMessage = `Error: ${error.message}`;
+        console.error(error);
         return null;
     }
     // get the data from the object - degrees, description
@@ -128,8 +130,16 @@ async function getWeather(latitude, longitude){
 
 // updating the ui 
 async function updateOutput(cityInput){ 
-    answer.innerHTML = "";
-    const data = await getCoordinates(cityInput)
+  // for error message if city not found
+  const noCityEl = document.getElementById("noCity");
+  if (noCityEl) noCityEl.textContent = ""; // clear the no city element if it already has text within it
+
+  const data = await getCoordinates(cityInput)
+  if (!data){
+    if (noCityEl) noCityEl.textContent = "city not found.";
+    return;
+
+  }
     // destructure object returned by getCoordinates
     const {name, country, temp, weatherCode, cloudCover, uvIndex, rain} = data;
     // get description from descriptionCode object matching the weatherCode
@@ -155,13 +165,12 @@ async function updateOutput(cityInput){
     descriptOutput.textContent = description;
 
     output.showModal();
-
-    dialogTl.restart(); // Use restart() so it works every time you search a new city
+    dialogTl.restart();
 
     const targetTemp = Math.round(temp);
 
 
-      contentTl.from(city1, {
+    contentTl.from(city1, {
       opacity: 0,
        duration: 1,
       }, "-=0.1");
@@ -219,8 +228,7 @@ async function updateOutput(cityInput){
     }
 
 }
-
-/* GSAP animations */
+// animations for opening the dialog smoothly
 gsap.registerPlugin(SplitText, ScrambleTextPlugin);
 const dialogTl = gsap.timeline({
   paused: true,
@@ -254,13 +262,20 @@ submit.addEventListener("click",  (e) => {
 
 closePopup.addEventListener("click", () => {
   contentTl.kill();
-  dialogTl.reverse();
-  degreesEl.innerHTML = `0<span style="font-size: 90px; vertical-align: super">°C</span>`;
-  city1.innerHTML = "city";
-  country.textContent = "country";
-  output.close();
-})
+  contentTl = gsap.timeline();
+  dialogTl.pause(0);
 
+  output.close();
+  // resetting the elements so the old city elements are not repeated for new 
+  degreesEl.innerHTML = `0<span style="font-size: 90px; vertical-align: super">°C</span>`;
+  city1.textContent = "city";
+  countryEl.textContent = "country";
+  countryEl.textContent = "";
+  descriptOutput.textContent = "";
+  answer.innerHTML = "";
+});
+
+// intro page animations
 document.fonts.ready.then(() => {
   const introTl = gsap.timeline();
 
