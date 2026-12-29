@@ -210,7 +210,7 @@ async function updateOutput(cityInput){
       ease: "power1.out",
       snap: { val: 1 }, // Snaps to whole numbers
       onUpdate: () => {
-      degreesEl.innerHTML = `${counter.val}<span style="font-size: 90px; vertical-align: super">°C</span>`;
+      degreesEl.innerHTML = `${counter.val}<span class="unit">°C</span>`;
       }
      });
 
@@ -267,7 +267,7 @@ closePopup.addEventListener("click", () => {
 
   output.close();
   // resetting the elements so the old city elements are not repeated for new 
-  degreesEl.innerHTML = `0<span style="font-size: 90px; vertical-align: super">°C</span>`;
+  degreesEl.innerHTML = `0<span class="unit">°C</span>`;
   city1.textContent = "city";
   countryEl.textContent = "country";
   countryEl.textContent = "";

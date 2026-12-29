@@ -151,9 +151,8 @@ label{
   transform: translateX(20px);
 }
 dialog{
-    width: min(85%, 500px);
-    height: auto;
-    max-height: calc(100vw - 30px);
+    width: min(500px, calc(100vw - 30px));
+    height: clamp(550px, 70vh, 750px);
     overflow-y: auto;
     box-sizing: border-box;
     border-radius: 16px;
@@ -182,6 +181,11 @@ dialog{
     
 }
 
+
+.unit {
+    font-size: 0.6em;
+    vertical-align: super;
+}
 
 #city1{
     font-family: "Doto";
