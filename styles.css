@@ -81,6 +81,7 @@ label{
 #submit{
     background-color: rgba(255, 255, 255, 0.19); 
     width: 60px;
+    flex-shrink: 0;
     border: none;
     height: 100%;
     border-radius: 30%
@@ -150,9 +151,9 @@ label{
   transform: translateX(20px);
 }
 dialog{
-    width: (85%, 500px);
+    width: min(85%, 500px);
     height: auto;
-    max-height: 85vh;
+    max-height: calc(100vw - 30px);
     overflow-y: auto;
     box-sizing: border-box;
     border-radius: 16px;
@@ -165,7 +166,7 @@ dialog{
 
 #description{
     font-family: "Space Mono";
-    font-size: (1rem, 5vw, 25px);
+    font-size: clamp(1rem, 5vw, 25px);
     font-weight: bold;
     margin-bottom: 30px;
     margin-top: 0px;
