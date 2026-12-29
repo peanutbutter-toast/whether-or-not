@@ -73,7 +73,7 @@ sunglasses.addEventListener("click", () =>
 
 async function getCoordinates(cityInput){
     // get the coordinates of the city first based on inserting the input in the link
-    const geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityInput)}&count=10&language=en&format=json`;
+    const geoURL = `https://geocoding-api.open-meteo.com/v1/search?name=${cityInput}&count=10&language=en&format=json`;
     let geoData;
     try{
         const geoRes = await fetch(geoURL);
